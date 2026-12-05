@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyDL</title>
+<style>
+body{font-family:sans-serif;background:#0f0f14;color:#eee;margin:0;padding:14px 14px 90px}
+h2{color:#ff4d4d;margin:4px 0 12px}
+input,select,button{width:100%;padding:13px;margin:5px 0;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
+button{background:#ff4d4d;color:#fff;font-weight:bold}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t{background:#1c1c26;border-radius:14px;padding:24px 8px;text-align:center;font-weight:bold}
+.c{background:#1c1c26;padding:12px;border-radius:10px;margin:8px 0;font-size:14px;word-break:break-all}
+.n{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1c1c26}
+.n div{flex:1;text-align:center;padding:16px 0;color:#ccc}
+.n div.a{color:#ff4d4d;font-weight:bold}
+.p{display:none}.p.s{display:block}
+.r{display:flex;gap:8px}.r button{padding:9px;font-size:14px}
+.d{background:#333}
+</style></head><body>
+
+<div id="home" class="p s">
+  <h2>MyDL</h2><p>Platform chuno:</p>
+  <div class="g">
+    <div class="t" onclick="pick('YouTube')">▶️<br>YouTube</div>
+    <div class="t" onclick="pick('Facebook')">📘<br>Facebook</div>
+    <div class="t" onclick="pick('Instagram')">📸<br>Instagram</div>
+    <div class="t" onclick="pick('TikTok')">🎵<br>TikTok</div>
+  </div>
+</div>
+
+<div id="get" class="p">
+  <h2 id="gt">Download</h2>
+  <input id="u" placeholder="Link paste karo">
+  <select id="m"><option value="mp4">Video MP4</option><option value="mp3">Music MP3</option></select>
+  <select id="q"><option>360</option><option>480</option><option selected>720</option><option>1080</option></select>
+  <button onclick="go()">Download</button>
+  <div id="j"></div>
+</div>
+
+<div id="files" class="p">
+  <h2>Downloads</h2>
+  <div id="f"></div>
+</div>
+
+<div class="n">
+  <div id="n-home" onclick="show('home')">🏠 Home</div>
+  <div id="n-get" onclick="show('get')">⬇️ Get</div>
+  <div id="n-files" onclick="show('files')">📁 Files</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function show(p){
+  ['home','get','files'].forEach(x=>{
+    $(x).classList.toggle('s',x===p);
+    $('n-'+x).classList.toggle('a',x===p);
+  });
+  if(p==='files')loadFiles();
+}
+function pick(n){$('gt').textContent=n+' Download';show('get')}
+function go(){
+  const url=$('u').value.trim();
+  if(!url)return;
+  Android.start(url,$('m').value,$('q').value);
+  $('u').value='';tick();
+}
+function tick(){
+  try{
+    const j=JSON.parse(Android.status());
+    $('j').innerHTML=j.map(x=>`<div class="c">${x.url.slice(0,45)}<br><b>${x.status}</b></div>`).join('');
+  }catch(e){}
+}
+function loadFiles(){
+  try{
+    const a=JSON.parse(Android.files());
+    $('f').innerHTML=a.length?a.map((x,i)=>`<div class="c">${x.name}
+      <div class="r"><button onclick="Android.play('${x.uri}',${x.audio})">▶ Play</button>
+      <button class="d" onclick="del('${x.uri}')">🗑 Delete</button></div></div>`).join(''):'<p>Abhi kuch nahi.</p>';
+  }catch(e){$('f').innerHTML='<p>Files load nahi hui.</p>'}
+}
+function del(u){Android.delete(u);setTimeout(loadFiles,300)}
+setInterval(tick,1000);
+show('home');
+</script>
+</body></html>

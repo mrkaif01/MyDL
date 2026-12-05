@@ -1,0 +1,172 @@
+package com.mrkaif.mydl
+
+import android.annotation.SuppressLint
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.appcompat.app.AppCompatActivity
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var web: WebView
+    private val jobs = LinkedHashMap<String, JSONObject>()
+    @Volatile private var ready = false
+    @Volatile private var initError: String? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        setContentView(web)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.webViewClient = WebViewClient()
+        web.addJavascriptInterface(Bridge(), "Android")
+        web.loadUrl("file:///android_asset/index.html")
+        Thread {
+            try {
+                YoutubeDL.getInstance().init(application)
+                FFmpeg.getInstance().init(application)
+                ready = true
+            } catch (e: Exception) {
+                initError = e.message ?: "init fail"
+            }
+        }.start()
+    }
+
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun start(url: String, mode: String, q: String) {
+            val id = System.currentTimeMillis().toString()
+            synchronized(jobs) {
+                jobs[id] = JSONObject().put("url", url).put("status", "Starting...")
+            }
+            Thread { download(id, url, mode, q) }.start()
+        }
+
+        @JavascriptInterface
+        fun status(): String = synchronized(jobs) {
+            JSONArray(jobs.values.reversed()).toString()
+        }
+
+        @JavascriptInterface
+        fun files(): String {
+            val arr = JSONArray()
+            val colls = listOf(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            )
+            for (u in colls) {
+                val isAudio = u == MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                contentResolver.query(
+                    u,
+                    arrayOf(MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                            MediaStore.MediaColumns.DATE_ADDED),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                    arrayOf("%/MyDL/%"),
+                    "${MediaStore.MediaColumns.DATE_ADDED} DESC"
+                )?.use { c ->
+                    while (c.moveToNext()) {
+                        arr.put(JSONObject()
+                            .put("uri", ContentUris.withAppendedId(u, c.getLong(0)).toString())
+                            .put("name", c.getString(1))
+                            .put("added", c.getLong(2))
+                            .put("audio", isAudio))
+                    }
+                }
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun play(uri: String, audio: Boolean) {
+            val i = Intent(Intent.ACTION_VIEW)
+            i.setDataAndType(Uri.parse(uri), if (audio) "audio/*" else "video/*")
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(i, "Play with"))
+        }
+
+        @JavascriptInterface
+        fun delete(uri: String) {
+            try { contentResolver.delete(Uri.parse(uri), null, null) } catch (e: Exception) {}
+        }
+    }
+
+    private fun setStatus(id: String, s: String) {
+        synchronized(jobs) { jobs[id]?.put("status", s) }
+    }
+
+    private fun download(id: String, url: String, mode: String, q: String) {
+        var waited = 0
+        while (!ready && initError == null && waited < 240) { Thread.sleep(500); waited++ }
+        if (!ready) { setStatus(id, "Error ❌ ${initError ?: "engine ready nahi hua"}"); return }
+
+        val tmp = File(cacheDir, "dl_$id")
+        tmp.mkdirs()
+        try {
+            val req = YoutubeDLRequest(url)
+            if (mode == "mp3") {
+                req.addOption("-x")
+                req.addOption("--audio-format", "mp3")
+            } else {
+                req.addOption("-f", "bv*[height<=$q][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=$q][ext=mp4]/b")
+                req.addOption("--merge-output-format", "mp4")
+            }
+            req.addOption("--no-mtime")
+            req.addOption("--restrict-filenames")
+            req.addOption("-o", tmp.absolutePath + "/%(title).80B.%(ext)s")
+
+            YoutubeDL.getInstance().execute(req, id) { p, _, _ ->
+                setStatus(id, "Downloading ${p.toInt()}%")
+            }
+
+            setStatus(id, "Saving...")
+            tmp.listFiles()?.filter { it.extension == "mp4" || it.extension == "mp3" }
+                ?.forEach { save(it) }
+            setStatus(id, "Done ✅")
+        } catch (e: Exception) {
+            setStatus(id, "Error ❌ ${e.message?.take(100)}")
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    private fun save(f: File) {
+        val audio = f.extension == "mp3"
+        val coll = if (audio)
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        else
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val cv = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, f.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, if (audio) "audio/mpeg" else "video/mp4")
+            put(MediaStore.MediaColumns.RELATIVE_PATH,
+                (if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES) + "/MyDL")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(coll, cv) ?: return
+        contentResolver.openOutputStream(uri)?.use { out ->
+            f.inputStream().use { it.copyTo(out) }
+        }
+        cv.clear()
+        cv.put(MediaStore.MediaColumns.IS_PENDING, 0)
+        contentResolver.update(uri, cv, null, null)
+    }
+}
