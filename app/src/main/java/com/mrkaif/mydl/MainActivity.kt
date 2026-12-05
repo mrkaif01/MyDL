@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
                 req.addOption("-x")
                 req.addOption("--audio-format", "mp3")
             } else {
-                req.addOption("-f", "bv*[height<=$q][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=$q][ext=mp4]/b")
+                req.addOption("-f", if (q.toInt() > 1080) "bv*[height<=$q][vcodec^=vp09]+ba[acodec^=mp4a]/bv*[height<=$q]+ba/b[height<=$q]" else "bv*[height<=$q][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=$q][ext=mp4]/b")
                 req.addOption("--merge-output-format", "mp4")
             }
             req.addOption("--no-mtime")
