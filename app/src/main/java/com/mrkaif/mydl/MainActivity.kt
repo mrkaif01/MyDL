@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 YoutubeDL.getInstance().init(application)
                 FFmpeg.getInstance().init(application)
+                try { YoutubeDL.getInstance().updateYoutubeDL(application) } catch (e: Exception) {}
                 ready = true
             } catch (e: Exception) {
                 initError = e.message ?: "init fail"
