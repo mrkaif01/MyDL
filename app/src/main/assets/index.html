@@ -4,83 +4,193 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyDL</title>
 <style>
-body{font-family:sans-serif;background:#0f0f14;color:#eee;margin:0;padding:14px 14px 90px}
-h2{color:#ff4d4d;margin:4px 0 12px}
-input,select,button{width:100%;padding:13px;margin:5px 0;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
-button{background:#ff4d4d;color:#fff;font-weight:bold}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.t{background:#1c1c26;border-radius:14px;padding:24px 8px;text-align:center;font-weight:bold}
-.c{background:#1c1c26;padding:12px;border-radius:10px;margin:8px 0;font-size:14px;word-break:break-all}
-.n{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1c1c26}
-.n div{flex:1;text-align:center;padding:16px 0;color:#ccc}
-.n div.a{color:#ff4d4d;font-weight:bold}
+:root{--red:#ff4d4d}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:#fff;min-height:100vh;padding:18px 16px 160px;
+background:linear-gradient(160deg,#14615f 0%,#0b1f26 42%,#0f0f14 100%) fixed}
+h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
+.search{display:flex;align-items:center;background:#ffffff1f;border-radius:14px;padding:4px 4px 4px 14px}
+.search input{flex:1;background:none;border:0;color:#fff;font-size:16px;padding:10px 0;outline:none;min-width:0}
+.search input::placeholder{color:#cde}
+.search button{background:var(--red);border:0;color:#fff;border-radius:11px;padding:11px 16px;font-weight:bold;font-size:15px}
+.sec{margin:22px 0 10px;font-weight:bold;font-size:16px}
+.row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.pt{min-width:86px;height:86px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:bold;font-size:12px}
+.pt span{font-size:26px;margin-bottom:4px}
+.cat{flex:1;border-radius:16px;padding:16px 8px;text-align:center;font-weight:bold;background:#ffffff1a;border:2px solid transparent}
+.cat.on{border-color:#fff;background:linear-gradient(135deg,#2bb5a0,#6a5acd)}
+.q{width:62px;height:62px;border-radius:50%;background:#ffffff1a;border:2px solid transparent;color:#fff;font-weight:bold;font-size:13px;flex:none}
+.q.on{background:var(--red)}
+.card{background:#ffffff14;border-radius:12px;padding:12px;margin:8px 0;font-size:14px;word-break:break-word}
+.rc{min-width:132px;max-width:132px;background:#ffffff14;border-radius:14px;padding:10px;font-size:12px}
+.th{height:70px;border-radius:10px;background:linear-gradient(135deg,#ff6b6b,#6a5acd);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:6px}
+.nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btns button{flex:1;border:0;border-radius:10px;padding:10px;color:#fff;font-weight:bold;background:var(--red)}
+.btns .d{background:#444}
+.mini{position:fixed;left:10px;right:10px;bottom:70px;background:#0e2a30ee;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.mini .nm{flex:1;font-size:14px}
+.mini button{background:none;border:0;color:#fff;font-size:20px;padding:4px 8px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b1418}
+.tabs div{flex:1;text-align:center;padding:10px 0;color:#9aa;font-size:12px}
+.tabs div b{display:block;font-size:20px;font-weight:normal}
+.tabs .on{color:var(--red)}
 .p{display:none}.p.s{display:block}
-.r{display:flex;gap:8px}.r button{padding:9px;font-size:14px}
-.d{background:#333}
+.av{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#ff4d4d,#6a5acd);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;margin:10px auto}
+.pn{display:flex;gap:8px;margin:8px 0}
+.pn input{flex:1;background:#ffffff1f;border:0;border-radius:12px;color:#fff;padding:12px;font-size:16px;min-width:0;outline:none}
+.pn button{background:var(--red);border:0;color:#fff;border-radius:12px;padding:0 16px;font-weight:bold}
+.st{display:flex;gap:10px}
+.st div{flex:1;background:#ffffff14;border-radius:14px;padding:16px 6px;text-align:center}
+.st b{display:block;font-size:26px}
 </style></head><body>
 
 <div id="home" class="p s">
-  <h2>MyDL</h2><p>Platform chuno:</p>
-  <div class="g">
-    <div class="t" onclick="pick('YouTube')">▶️<br>YouTube</div>
-    <div class="t" onclick="pick('Facebook')">📘<br>Facebook</div>
-    <div class="t" onclick="pick('Instagram')">📸<br>Instagram</div>
-    <div class="t" onclick="pick('TikTok')">🎵<br>TikTok</div>
+  <h1>Your videos,<br>your way</h1>
+  <div class="search">
+    <input id="u" placeholder="Paste a link or type a name">
+    <button onclick="go()">Download</button>
   </div>
+
+  <div class="sec">Platforms</div>
+  <div class="row">
+    <div class="pt" style="background:#e0524f" onclick="foc()"><span>▶️</span>YouTube</div>
+    <div class="pt" style="background:#2f7bd8" onclick="foc()"><span>📘</span>Facebook</div>
+    <div class="pt" style="background:#9b4fd0" onclick="foc()"><span>📸</span>Instagram</div>
+    <div class="pt" style="background:#e07a30" onclick="foc()"><span>🎵</span>TikTok</div>
+  </div>
+
+  <div class="sec">Format</div>
+  <div class="row">
+    <div class="cat on" id="m-mp4" onclick="setMode('mp4')">🎬<br>Video MP4</div>
+    <div class="cat" id="m-mp3" onclick="setMode('mp3')">🎧<br>Music MP3</div>
+  </div>
+
+  <div class="sec">Quality</div>
+  <div class="row">
+    <button class="q" id="q-360" onclick="setQ('360')">360</button>
+    <button class="q" id="q-480" onclick="setQ('480')">480</button>
+    <button class="q on" id="q-720" onclick="setQ('720')">720</button>
+    <button class="q" id="q-1080" onclick="setQ('1080')">1080</button>
+    <button class="q" id="q-1440" onclick="setQ('1440')">2K</button>
+    <button class="q" id="q-2160" onclick="setQ('2160')">4K</button>
+  </div>
+
+  <div class="sec">In progress</div>
+  <div id="j"><div class="card">No active downloads.</div></div>
+
+  <div class="sec">Recent downloads</div>
+  <div class="row" id="recent"></div>
 </div>
 
-<div id="get" class="p">
-  <h2 id="gt">Download</h2>
-  <input id="u" placeholder="Link paste karo">
-  <select id="m"><option value="mp4">Video MP4</option><option value="mp3">Music MP3</option></select>
-  <select id="q"><option>360</option><option>480</option><option selected>720</option><option>1080</option><option value="1440">1440 (2K)</option><option value="2160">2160 (4K)</option></select>
-  <button onclick="go()">Download</button>
-  <div id="j"></div>
+<div id="lib" class="p">
+  <h1>Library</h1>
+  <div id="list"></div>
 </div>
 
-<div id="files" class="p">
-  <h2>Downloads</h2>
-  <div id="f"></div>
+<div id="prof" class="p">
+  <h1>Profile</h1>
+  <div class="av" id="av">M</div>
+  <div class="pn"><input id="pname" placeholder="Your name"><button onclick="saveName()">Save</button></div>
+  <div class="sec">Your downloads</div>
+  <div class="st"><div><b id="sv">0</b>Videos</div><div><b id="sm">0</b>Music</div></div>
+  <div class="sec">Default settings</div>
+  <div class="card">Format: <b id="pf">MP4</b><br>Quality: <b id="pq">720</b><br><small>Change them on Home, they are remembered automatically.</small></div>
+  <div class="sec">About</div>
+  <div class="card">MyDL v1.0<br><small>Works without Termux. Videos save to Movies/MyDL and music to Music/MyDL.</small></div>
 </div>
 
-<div class="n">
-  <div id="n-home" onclick="show('home')">🏠 Home</div>
-  <div id="n-get" onclick="show('get')">⬇️ Get</div>
-  <div id="n-files" onclick="show('files')">📁 Files</div>
+<div class="mini">
+  <button onclick="step(-1)">⏮</button>
+  <div class="nm" id="mn">Nothing playing</div>
+  <button onclick="playCur()">▶</button>
+  <button onclick="step(1)">⏭</button>
+</div>
+
+<div class="tabs">
+  <div id="t-home" class="on" onclick="show('home')"><b>🏠</b>Home</div>
+  <div id="t-lib" onclick="show('lib')"><b>📚</b>Library</div>
+  <div id="t-prof" onclick="show('prof')"><b>👤</b>Profile</div>
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
+let mode='mp4',q='720',files=[],cur=0,doneCount=-1;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nice=n=>esc(n.replace(/\.[^.]+$/,'').replace(/_/g,' '));
+
 function show(p){
-  ['home','get','files'].forEach(x=>{
+  ['home','lib','prof'].forEach(x=>{
     $(x).classList.toggle('s',x===p);
-    $('n-'+x).classList.toggle('a',x===p);
+    $('t-'+x).classList.toggle('on',x===p);
   });
-  if(p==='files')loadFiles();
+  if(p==='lib')loadFiles();
+  if(p==='prof'){loadFiles();loadProf();}
 }
-function pick(n){$('gt').textContent=n+' Download';show('get')}
+function foc(){$('u').focus()}
+function setMode(m){
+  mode=m;sv2('mode',m);
+  $('m-mp4').classList.toggle('on',m==='mp4');
+  $('m-mp3').classList.toggle('on',m==='mp3');
+}
+function setQ(v){
+  q=v;sv2('q',v);
+  ['360','480','720','1080','1440','2160'].forEach(x=>$('q-'+x).classList.toggle('on',x===v));
+}
 function go(){
-  const url=$('u').value.trim();
-  if(!url)return;
-  Android.start(url,$('m').value,$('q').value);
-  $('u').value='';tick();
+  const t=$('u').value.trim();
+  if(!t)return;
+  const url=/^https?:\/\//i.test(t)?t:'ytsearch1:'+t;
+  Android.start(url,mode,q);
+  $('u').value='';
+  tick();
 }
 function tick(){
   try{
     const j=JSON.parse(Android.status());
-    $('j').innerHTML=j.map(x=>`<div class="c">${x.url.slice(0,45)}<br><b>${x.status}</b></div>`).join('');
+    if(j.length){
+      $('j').innerHTML=j.map(x=>'<div class="card">'+esc(x.url.slice(0,45))+'<br><b>'+esc(x.status)+'</b></div>').join('');
+    }
+    const d=j.filter(x=>x.status.indexOf('Done')===0).length;
+    if(d!==doneCount){doneCount=d;loadFiles();}
   }catch(e){}
 }
 function loadFiles(){
-  try{
-    const a=JSON.parse(Android.files());
-    $('f').innerHTML=a.length?a.map((x,i)=>`<div class="c">${x.name}
-      <div class="r"><button onclick="Android.play('${x.uri}',${x.audio})">▶ Play</button>
-      <button class="d" onclick="del('${x.uri}')">🗑 Delete</button></div></div>`).join(''):'<p>Abhi kuch nahi.</p>';
-  }catch(e){$('f').innerHTML='<p>Files load nahi hui.</p>'}
+  try{files=JSON.parse(Android.files());}catch(e){files=[];}
+  files.sort((a,b)=>b.added-a.added);
+  if(cur>=files.length)cur=0;
+  $('mn').textContent=files.length?files[cur].name.replace(/\.[^.]+$/,'').replace(/_/g,' '):'Nothing playing';
+  $('recent').innerHTML=files.slice(0,8).map((x,i)=>
+    '<div class="rc" onclick="playAt('+i+')"><div class="th">'+(x.audio?'🎧':'🎬')+'</div><div class="nm">'+nice(x.name)+'</div></div>'
+  ).join('')||'<div class="card">Nothing here yet.</div>';
+  $('list').innerHTML=files.map((x,i)=>
+    '<div class="card">'+(x.audio?'🎧 ':'🎬 ')+nice(x.name)+
+    '<div class="btns"><button onclick="playAt('+i+')">▶ Play</button><button class="d" onclick="del('+i+')">🗑 Delete</button></div></div>'
+  ).join('')||'<div class="card">Nothing here yet.</div>';
 }
-function del(u){Android.delete(u);setTimeout(loadFiles,300)}
+function playAt(i){cur=i;playCur()}
+function playCur(){if(files.length)Android.play(files[cur].uri,files[cur].audio)}
+function step(d){
+  if(!files.length)return;
+  cur=(cur+d+files.length)%files.length;
+  $('mn').textContent=files[cur].name.replace(/\.[^.]+$/,'').replace(/_/g,' ');
+}
+function del(i){Android.delete(files[i].uri);setTimeout(loadFiles,400)}
+function sv2(k,v){try{localStorage.setItem('mydl_'+k,v)}catch(e){}}
+function ld(k,d){try{return localStorage.getItem('mydl_'+k)||d}catch(e){return d}}
+function loadProf(){
+  const n=ld('name','');
+  $('pname').value=n;
+  $('av').textContent=(n.trim()[0]||'M').toUpperCase();
+  $('sv').textContent=files.filter(x=>!x.audio).length;
+  $('sm').textContent=files.filter(x=>x.audio).length;
+  $('pf').textContent=mode==='mp3'?'MP3':'MP4';
+  $('pq').textContent=q==='2160'?'4K':q==='1440'?'2K':q;
+}
+function saveName(){sv2('name',$('pname').value.trim());loadProf()}
+setMode(ld('mode','mp4'));
+setQ(ld('q','720'));
 setInterval(tick,1000);
-show('home');
+loadFiles();
 </script>
 </body></html>
