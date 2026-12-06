@@ -127,6 +127,7 @@ class MainActivity : AppCompatActivity() {
             if (s.startsWith("Done")) { j.put("state", "done"); j.put("pct", 100) }
             else if (s.startsWith("Error")) j.put("state", "err")
             else if (s.startsWith("Cancelled")) j.put("state", "cancel")
+            Unit
         }
     }
 
@@ -163,6 +164,7 @@ class MainActivity : AppCompatActivity() {
                         .replace(Regex("\\.f\\d+$"), "").replace('_', ' ')
                     setJob(id, "title", nm)
                 }
+                Unit
             }
 
             setStatus(id, "Saving...")
