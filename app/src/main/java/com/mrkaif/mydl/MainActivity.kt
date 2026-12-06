@@ -56,7 +56,7 @@ class MainActivity : AppCompatActivity() {
         fun start(url: String, mode: String, q: String) {
             val id = System.currentTimeMillis().toString()
             synchronized(jobs) {
-                jobs[id] = JSONObject().put("url", url).put("status", "Starting...")
+                jobs[id] = JSONObject().put("id", id).put("url", url).put("status", "Starting...").put("state", "queue").put("pct", 0).put("eta", -1).put("title", "").put("mode", mode).put("q", q)
             }
             Thread { download(id, url, mode, q) }.start()
         }
@@ -105,13 +105,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun cancel(id: String) {
+            setJob(id, "cancel", true)
+            try { YoutubeDL.getInstance().destroyProcessById(id) } catch (e: Exception) {}
+        }
+
+        @JavascriptInterface
         fun delete(uri: String) {
             try { contentResolver.delete(Uri.parse(uri), null, null) } catch (e: Exception) {}
         }
     }
 
+    private fun setJob(id: String, k: String, v: Any) {
+        synchronized(jobs) { jobs[id]?.put(k, v) }
+    }
+
     private fun setStatus(id: String, s: String) {
-        synchronized(jobs) { jobs[id]?.put("status", s) }
+        synchronized(jobs) {
+            val j = jobs[id] ?: return
+            j.put("status", s)
+            if (s.startsWith("Done")) { j.put("state", "done"); j.put("pct", 100) }
+            else if (s.startsWith("Error")) j.put("state", "err")
+            else if (s.startsWith("Cancelled")) j.put("state", "cancel")
+        }
     }
 
     private fun download(id: String, url: String, mode: String, q: String) {
@@ -134,16 +150,29 @@ class MainActivity : AppCompatActivity() {
             req.addOption("--restrict-filenames")
             req.addOption("-o", tmp.absolutePath + "/%(title).80B.%(ext)s")
 
-            YoutubeDL.getInstance().execute(req, id) { p, _, _ ->
-                setStatus(id, "Downloading ${p.toInt()}%")
+            YoutubeDL.getInstance().execute(req, id) { p, eta, line ->
+                if (p >= 0) {
+                    setJob(id, "pct", p.toInt())
+                    setJob(id, "eta", eta)
+                    setJob(id, "state", "down")
+                    setStatus(id, "Downloading ${p.toInt()}%")
+                }
+                val d = line.indexOf("Destination: ")
+                if (d >= 0) {
+                    val nm = File(line.substring(d + 13).trim()).nameWithoutExtension
+                        .replace(Regex("\\.f\\d+$"), "").replace('_', ' ')
+                    setJob(id, "title", nm)
+                }
             }
 
             setStatus(id, "Saving...")
+            setJob(id, "state", "proc")
+            setJob(id, "pct", 100)
             tmp.listFiles()?.filter { it.extension == "mp4" || it.extension == "mp3" }
                 ?.forEach { save(it) }
             setStatus(id, "Done ✅")
         } catch (e: Exception) {
-            setStatus(id, "Error ❌ ${e.message?.take(100)}")
+            if (synchronized(jobs) { jobs[id]?.optBoolean("cancel") } == true) setStatus(id, "Cancelled") else setStatus(id, "Error ❌ ${e.message?.take(100)}")
         } finally {
             tmp.deleteRecursively()
         }

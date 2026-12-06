@@ -28,6 +28,22 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
 .btns{display:flex;gap:8px;margin-top:8px}
 .btns button{flex:1;border:0;border-radius:10px;padding:10px;color:#fff;font-weight:bold;background:var(--red)}
 .btns .d{background:#444}
+.job{background:#ffffff14;border-radius:16px;padding:12px;margin:10px 0}
+.jh{display:flex;align-items:center;gap:10px}
+.ji{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.jt{flex:1;min-width:0}
+.jt .nm{font-size:14px;font-weight:bold}
+.js{font-size:12px;color:#aab;margin-top:2px}
+.xb{background:#ffffff1f;border:0;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;flex:none}
+.bar{height:8px;background:#ffffff24;border-radius:6px;margin:12px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d4d,#ff8a5c);border-radius:6px;transition:width .4s}
+.bar i.ok{background:#2ecc71}
+.bar i.bad{background:#777}
+.bar i.ind{background:linear-gradient(90deg,#ff4d4d55,#ff4d4d,#ff4d4d55);background-size:200% 100%;animation:mv 1.2s linear infinite}
+@keyframes mv{from{background-position:200% 0}to{background-position:0 0}}
+.jl{font-size:12px;color:#cde}
+.jl.ok{color:#2ecc71}
+.jl.bad{color:#ff8a8a}
 .mini{position:fixed;left:10px;right:10px;bottom:70px;background:#0e2a30ee;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
 .mini .nm{flex:1;font-size:14px}
 .mini button{background:none;border:0;color:#fff;font-size:20px;padding:4px 8px}
@@ -149,11 +165,53 @@ function tick(){
   try{
     const j=JSON.parse(Android.status());
     if(j.length){
-      $('j').innerHTML=j.map(x=>'<div class="card">'+esc(x.url.slice(0,45))+'<br><b>'+esc(x.status)+'</b></div>').join('');
+      renderJobs(j);
     }
     const d=j.filter(x=>x.status.indexOf('Done')===0).length;
     if(d!==doneCount){doneCount=d;loadFiles();}
   }catch(e){}
+}
+let hid={},lastJ='';
+function hideJ(id){hid[id]=1;lastJ='';tick()}
+function cancelJ(id){Android.cancel(id)}
+function plat(u){
+  u=(u||'').toLowerCase();
+  if(u.indexOf('ytsearch')===0||/youtu/.test(u))return ['▶️','YouTube','#e0524f'];
+  if(/facebook|fb\.watch/.test(u))return ['📘','Facebook','#2f7bd8'];
+  if(/instagram/.test(u))return ['📸','Instagram','#9b4fd0'];
+  if(/tiktok/.test(u))return ['🎵','TikTok','#e07a30'];
+  return ['🌐','Web','#2bb5a0'];
+}
+function qlab(x){return x.mode==='mp3'?'MP3':'MP4 · '+(x.q==='2160'?'4K':x.q==='1440'?'2K':x.q+'p')}
+function etaTxt(s){
+  if(s==null||s<0)return '';
+  const m=Math.floor(s/60),r=s%60;
+  return m?m+'m '+r+'s left':r+'s left';
+}
+function card(x){
+  const p=plat(x.url),st=x.state||'queue',pct=Math.max(0,Math.min(100,x.pct||0));
+  let label,cls='';
+  if(st==='queue')label='Preparing…';
+  else if(st==='down')label=pct+'% · '+etaTxt(x.eta);
+  else if(st==='proc')label='Saving to gallery…';
+  else if(st==='done'){label='Completed';cls='ok'}
+  else if(st==='cancel'){label='Cancelled';cls='bad'}
+  else{label=String(x.status).replace(/^Error ❌\s*/,'').slice(0,80)||'Failed';cls='bad'}
+  const busy=st==='queue'||st==='down';
+  const fin=st==='done'||st==='err'||st==='cancel';
+  const act=busy?'<button class="xb" data-id="'+esc(x.id)+'" onclick="cancelJ(this.dataset.id)">Cancel</button>'
+    :fin?'<button class="xb" data-id="'+esc(x.id)+'" onclick="hideJ(this.dataset.id)">Dismiss</button>':'';
+  const ind=(st==='proc'||st==='queue')?' ind':'';
+  const w=(st==='queue')?100:pct;
+  return '<div class="job"><div class="jh"><div class="ji" style="background:'+p[2]+'">'+p[0]+'</div>'+
+    '<div class="jt"><div class="nm">'+esc(x.title||(p[1]+' video'))+'</div><div class="js">'+p[1]+' · '+qlab(x)+'</div></div>'+act+'</div>'+
+    '<div class="bar"><i class="'+cls+ind+'" style="width:'+w+'%"></i></div>'+
+    '<div class="jl '+cls+'">'+esc(label)+'</div></div>';
+}
+function renderJobs(j){
+  const vis=j.filter(x=>!hid[x.id]);
+  const h=vis.length?vis.map(card).join(''):'<div class="card">No active downloads.</div>';
+  if(h!==lastJ){lastJ=h;$('j').innerHTML=h}
 }
 function loadFiles(){
   try{files=JSON.parse(Android.files());}catch(e){files=[];}
