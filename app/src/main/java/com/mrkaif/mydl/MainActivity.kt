@@ -25,6 +25,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var ready = false
     @Volatile private var initError: String? = null
     @Volatile private var searchId: Long = 0L
+    @Volatile private var infoId: Long = 0L
+    @Volatile private var infoOut: String = "{\"state\":\"idle\"}"
     @Volatile private var searchOut: String = "{\"state\":\"idle\"}"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -116,6 +118,42 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun searchResult(): String = searchOut
+
+        @JavascriptInterface
+        fun info(u: String) {
+            val iid = System.currentTimeMillis()
+            infoId = iid
+            infoOut = "{\"state\":\"loading\"}"
+            Thread { doInfo(iid, u) }.start()
+        }
+
+        @JavascriptInterface
+        fun infoResult(): String = infoOut
+
+        private fun doInfo(iid: Long, u: String) {
+            var waited = 0
+            while (!ready && initError == null && waited < 240) { Thread.sleep(500); waited++ }
+            if (!ready) { if (iid == infoId) infoOut = "{\"state\":\"err\"}"; return }
+            try {
+                val req = YoutubeDLRequest(u)
+                req.addOption("--dump-single-json")
+                req.addOption("--no-playlist")
+                req.addOption("--no-warnings")
+                val out = YoutubeDL.getInstance().execute(req).out
+                val root = JSONObject(out.substring(out.indexOf('{')))
+                var by = nz(root, "channel")
+                if (by.isEmpty()) by = nz(root, "uploader")
+                val dur = if (root.isNull("duration")) 0 else root.optDouble("duration", 0.0).toInt()
+                if (iid == infoId) infoOut = JSONObject()
+                    .put("state", "ok")
+                    .put("title", nz(root, "title"))
+                    .put("by", by)
+                    .put("thumb", nz(root, "thumbnail"))
+                    .put("dur", dur).toString()
+            } catch (ex: Exception) {
+                if (iid == infoId) infoOut = "{\"state\":\"err\"}"
+            }
+        }
 
         private fun nz(e: JSONObject, k: String): String =
             if (e.isNull(k)) "" else e.optString(k)
