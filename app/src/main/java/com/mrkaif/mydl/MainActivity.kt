@@ -102,6 +102,14 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun play(uri: String, audio: Boolean) {
+            val pi = Intent(this@MainActivity, PlayerActivity::class.java)
+            pi.putExtra("uri", uri)
+            pi.putExtra("audio", audio)
+            startActivity(pi)
+        }
+
+        @JavascriptInterface
+        fun playExt(uri: String, audio: Boolean) {
             val i = Intent(Intent.ACTION_VIEW)
             i.setDataAndType(Uri.parse(uri), if (audio) "audio/*" else "video/*")
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
