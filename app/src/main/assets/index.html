@@ -51,6 +51,15 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
 .sb{font-size:11px;color:#aab;margin-top:4px}
 .sr button{background:var(--red);border:0;color:#fff;border-radius:10px;padding:10px 12px;font-size:16px;flex:none}
 .cl{width:100%;background:#ffffff1f;border:0;color:#fff;border-radius:10px;padding:10px;margin-top:4px}
+.ov{position:fixed;top:0;left:0;right:0;bottom:0;background:#000a;display:none;z-index:20}
+.ov.on{display:block}
+.sh{position:fixed;left:0;right:0;bottom:0;background:#0e1c22;border-radius:22px 22px 0 0;padding:14px 16px 26px;z-index:21;transform:translateY(105%);transition:transform .25s;max-height:88vh;overflow-y:auto}
+.sh.on{transform:none}
+.gr{width:44px;height:5px;background:#ffffff40;border-radius:3px;margin:0 auto 14px}
+.shh{display:flex;gap:10px;align-items:center}
+.shh img{width:112px;height:63px;border-radius:10px;object-fit:cover;flex:none;background:#222}
+.go{width:100%;background:linear-gradient(135deg,#ff4d4d,#ff8a5c);border:0;color:#fff;border-radius:14px;padding:15px;font-size:16px;font-weight:bold;margin-top:20px}
+.sr button.dl{background:linear-gradient(135deg,#ff4d4d,#ff8a5c);font-weight:bold;font-size:13px;padding:10px 14px;border-radius:20px}
 .mini{position:fixed;left:10px;right:10px;bottom:70px;background:#0e2a30ee;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
 .mini .nm{flex:1;font-size:14px}
 .mini button{background:none;border:0;color:#fff;font-size:20px;padding:4px 8px}
@@ -85,22 +94,6 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
     <div class="pt" style="background:#e07a30" onclick="foc()"><span>🎵</span>TikTok</div>
   </div>
 
-  <div class="sec">Format</div>
-  <div class="row">
-    <div class="cat on" id="m-mp4" onclick="setMode('mp4')">🎬<br>Video MP4</div>
-    <div class="cat" id="m-mp3" onclick="setMode('mp3')">🎧<br>Music MP3</div>
-  </div>
-
-  <div class="sec">Quality</div>
-  <div class="row">
-    <button class="q" id="q-360" onclick="setQ('360')">360</button>
-    <button class="q" id="q-480" onclick="setQ('480')">480</button>
-    <button class="q on" id="q-720" onclick="setQ('720')">720</button>
-    <button class="q" id="q-1080" onclick="setQ('1080')">1080</button>
-    <button class="q" id="q-1440" onclick="setQ('1440')">2K</button>
-    <button class="q" id="q-2160" onclick="setQ('2160')">4K</button>
-  </div>
-
   <div class="sec">In progress</div>
   <div id="j"><div class="card">No active downloads.</div></div>
 
@@ -123,6 +116,32 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
   <div class="card">Format: <b id="pf">MP4</b><br>Quality: <b id="pq">720</b><br><small>Change them on Home, they are remembered automatically.</small></div>
   <div class="sec">About</div>
   <div class="card">MyDL v1.0<br><small>Works without Termux. Videos save to Movies/MyDL and music to Music/MyDL.</small></div>
+</div>
+
+<div id="ov" class="ov" onclick="closeSheet()"></div>
+<div id="sh" class="sh">
+  <div class="gr"></div>
+  <div class="shh">
+    <img id="sht" alt="">
+    <div class="si"><div class="stt" id="stn"></div><div class="sb" id="stb"></div></div>
+  </div>
+  <div class="sec">Format</div>
+  <div class="row">
+    <div class="cat on" id="m-mp4" onclick="setMode('mp4')">🎬<br>Video MP4</div>
+    <div class="cat" id="m-mp3" onclick="setMode('mp3')">🎧<br>Music MP3</div>
+  </div>
+  <div id="qs">
+    <div class="sec">Quality</div>
+    <div class="row">
+      <button class="q" id="q-360" onclick="setQ('360')">360</button>
+      <button class="q" id="q-480" onclick="setQ('480')">480</button>
+      <button class="q on" id="q-720" onclick="setQ('720')">720</button>
+      <button class="q" id="q-1080" onclick="setQ('1080')">1080</button>
+      <button class="q" id="q-1440" onclick="setQ('1440')">2K</button>
+      <button class="q" id="q-2160" onclick="setQ('2160')">4K</button>
+    </div>
+  </div>
+  <button class="go" onclick="confirmDl()">Start download</button>
 </div>
 
 <div class="mini">
@@ -157,6 +176,7 @@ function setMode(m){
   mode=m;sv2('mode',m);
   $('m-mp4').classList.toggle('on',m==='mp4');
   $('m-mp3').classList.toggle('on',m==='mp3');
+  const qs=$('qs');if(qs)qs.style.display=m==='mp3'?'none':'block';
 }
 function setQ(v){
   q=v;sv2('q',v);
@@ -228,9 +248,7 @@ function go(){
   if(!t)return;
   if(/^https?:\/\//i.test(t)){
     $('res').innerHTML='';
-    Android.start(t,mode,q);
-    $('u').value='';
-    tick();
+    openSheet(t,'','','');
     return;
   }
   $('res').innerHTML='<div class="card">Searching YouTube…</div>';
@@ -247,7 +265,7 @@ function pollSearch(){
   if(!r.items.length){$('res').innerHTML='<div class="card">No results.</div>';return}
   window._items=r.items;
   $('res').innerHTML='<div class="sec">Search results</div>'+r.items.map((x,i)=>
-    '<div class="sr"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(x.id)+'/mqdefault.jpg"><div class="si"><div class="stt">'+esc(x.title)+'</div><div class="sb">'+esc(x.by)+(x.dur?' · '+fmt(x.dur):'')+'</div></div><button onclick="pickR('+i+')">⬇</button></div>'
+    '<div class="sr"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(x.id)+'/mqdefault.jpg"><div class="si"><div class="stt">'+esc(x.title)+'</div><div class="sb">'+esc(x.by)+(x.dur?' · '+fmt(x.dur):'')+'</div></div><button class="dl" onclick="pickR('+i+')">⬇ Get</button></div>'
   ).join('')+'<button class="cl" onclick="clearR()">Close results</button>';
 }
 function fmt(s){
@@ -257,7 +275,28 @@ function fmt(s){
 }
 function pickR(i){
   const x=window._items[i];
-  Android.start(x.url,mode,q);
+  openSheet(x.url,x.title,x.by,x.id);
+}
+let pend=null;
+function openSheet(url,title,by,id){
+  pend=url;
+  $('stn').textContent=title||'Link ready';
+  $('stb').textContent=by||url.slice(0,40);
+  const im=$('sht');
+  if(id){im.src='https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';im.style.display='block'}
+  else{im.style.display='none'}
+  $('ov').classList.add('on');
+  $('sh').classList.add('on');
+}
+function closeSheet(){
+  $('ov').classList.remove('on');
+  $('sh').classList.remove('on');
+  pend=null;
+}
+function confirmDl(){
+  if(!pend)return;
+  Android.start(pend,mode,q);
+  closeSheet();
   $('res').innerHTML='';
   $('u').value='';
   tick();
