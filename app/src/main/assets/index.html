@@ -44,6 +44,13 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
 .jl{font-size:12px;color:#cde}
 .jl.ok{color:#2ecc71}
 .jl.bad{color:#ff8a8a}
+.sr{display:flex;gap:10px;align-items:center;background:#ffffff14;border-radius:14px;padding:8px;margin:8px 0}
+.sr img{width:112px;height:63px;border-radius:10px;object-fit:cover;background:#222;flex:none}
+.si{flex:1;min-width:0}
+.stt{font-size:13px;font-weight:bold;max-height:34px;overflow:hidden}
+.sb{font-size:11px;color:#aab;margin-top:4px}
+.sr button{background:var(--red);border:0;color:#fff;border-radius:10px;padding:10px 12px;font-size:16px;flex:none}
+.cl{width:100%;background:#ffffff1f;border:0;color:#fff;border-radius:10px;padding:10px;margin-top:4px}
 .mini{position:fixed;left:10px;right:10px;bottom:70px;background:#0e2a30ee;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
 .mini .nm{flex:1;font-size:14px}
 .mini button{background:none;border:0;color:#fff;font-size:20px;padding:4px 8px}
@@ -65,9 +72,11 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
   <h1>Your videos,<br>your way</h1>
   <div class="search">
     <input id="u" placeholder="Paste a link or type a name">
-    <button onclick="go()">Download</button>
+    <button onclick="go()">Go</button>
   </div>
 
+  <div class="sb" style="margin:8px 4px">Name search works for YouTube. For Instagram, Facebook and TikTok, paste the link.</div>
+  <div id="res"></div>
   <div class="sec">Platforms</div>
   <div class="row">
     <div class="pt" style="background:#e0524f" onclick="foc()"><span>▶️</span>YouTube</div>
@@ -153,7 +162,7 @@ function setQ(v){
   q=v;sv2('q',v);
   ['360','480','720','1080','1440','2160'].forEach(x=>$('q-'+x).classList.toggle('on',x===v));
 }
-function go(){
+function goOld(){
   const t=$('u').value.trim();
   if(!t)return;
   const url=/^https?:\/\//i.test(t)?t:'ytsearch1:'+t;
@@ -213,6 +222,47 @@ function renderJobs(j){
   const h=vis.length?vis.map(card).join(''):'<div class="card">No active downloads.</div>';
   if(h!==lastJ){lastJ=h;$('j').innerHTML=h}
 }
+let sTimer=null;
+function go(){
+  const t=$('u').value.trim();
+  if(!t)return;
+  if(/^https?:\/\//i.test(t)){
+    $('res').innerHTML='';
+    Android.start(t,mode,q);
+    $('u').value='';
+    tick();
+    return;
+  }
+  $('res').innerHTML='<div class="card">Searching YouTube…</div>';
+  Android.search(t);
+  clearInterval(sTimer);
+  sTimer=setInterval(pollSearch,700);
+}
+function pollSearch(){
+  let r;
+  try{r=JSON.parse(Android.searchResult())}catch(e){return}
+  if(r.state==='loading'||r.state==='idle')return;
+  clearInterval(sTimer);
+  if(r.state==='err'){$('res').innerHTML='<div class="card">Search failed: '+esc(r.msg||'')+'</div>';return}
+  if(!r.items.length){$('res').innerHTML='<div class="card">No results.</div>';return}
+  window._items=r.items;
+  $('res').innerHTML='<div class="sec">Search results</div>'+r.items.map((x,i)=>
+    '<div class="sr"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(x.id)+'/mqdefault.jpg"><div class="si"><div class="stt">'+esc(x.title)+'</div><div class="sb">'+esc(x.by)+(x.dur?' · '+fmt(x.dur):'')+'</div></div><button onclick="pickR('+i+')">⬇</button></div>'
+  ).join('')+'<button class="cl" onclick="clearR()">Close results</button>';
+}
+function fmt(s){
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  const p=n=>String(n).padStart(2,'0');
+  return (h?h+':'+p(m):m)+':'+p(r);
+}
+function pickR(i){
+  const x=window._items[i];
+  Android.start(x.url,mode,q);
+  $('res').innerHTML='';
+  $('u').value='';
+  tick();
+}
+function clearR(){$('res').innerHTML=''}
 function loadFiles(){
   try{files=JSON.parse(Android.files());}catch(e){files=[];}
   files.sort((a,b)=>b.added-a.added);

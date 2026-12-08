@@ -24,6 +24,8 @@ class MainActivity : AppCompatActivity() {
     private val jobs = LinkedHashMap<String, JSONObject>()
     @Volatile private var ready = false
     @Volatile private var initError: String? = null
+    @Volatile private var searchId: Long = 0L
+    @Volatile private var searchOut: String = "{\"state\":\"idle\"}"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,6 +104,56 @@ class MainActivity : AppCompatActivity() {
             i.setDataAndType(Uri.parse(uri), if (audio) "audio/*" else "video/*")
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(Intent.createChooser(i, "Play with"))
+        }
+
+        @JavascriptInterface
+        fun search(q: String) {
+            val sid = System.currentTimeMillis()
+            searchId = sid
+            searchOut = "{\"state\":\"loading\"}"
+            Thread { doSearch(sid, q) }.start()
+        }
+
+        @JavascriptInterface
+        fun searchResult(): String = searchOut
+
+        private fun nz(e: JSONObject, k: String): String =
+            if (e.isNull(k)) "" else e.optString(k)
+
+        private fun doSearch(sid: Long, q: String) {
+            var waited = 0
+            while (!ready && initError == null && waited < 240) { Thread.sleep(500); waited++ }
+            if (!ready) {
+                if (sid == searchId) searchOut = JSONObject().put("state", "err").put("msg", initError ?: "engine not ready").toString()
+                return
+            }
+            try {
+                val req = YoutubeDLRequest("ytsearch10:$q")
+                req.addOption("--flat-playlist")
+                req.addOption("--dump-single-json")
+                req.addOption("--no-warnings")
+                val out = YoutubeDL.getInstance().execute(req).out
+                val root = JSONObject(out.substring(out.indexOf('{')))
+                val ents = root.optJSONArray("entries") ?: JSONArray()
+                val arr = JSONArray()
+                for (i in 0 until ents.length()) {
+                    val e = ents.optJSONObject(i) ?: continue
+                    val vid = nz(e, "id")
+                    if (vid.isEmpty()) continue
+                    var by = nz(e, "channel")
+                    if (by.isEmpty()) by = nz(e, "uploader")
+                    val dur = if (e.isNull("duration")) 0 else e.optDouble("duration", 0.0).toInt()
+                    arr.put(JSONObject()
+                        .put("id", vid)
+                        .put("title", nz(e, "title"))
+                        .put("by", by)
+                        .put("dur", dur)
+                        .put("url", "https://www.youtube.com/watch?v=" + vid))
+                }
+                if (sid == searchId) searchOut = JSONObject().put("state", "ok").put("items", arr).toString()
+            } catch (ex: Exception) {
+                if (sid == searchId) searchOut = JSONObject().put("state", "err").put("msg", (ex.message ?: "search failed").take(80)).toString()
+            }
         }
 
         @JavascriptInterface
