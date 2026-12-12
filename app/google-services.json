@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "559378227547",
+    "project_id": "mydl-80ae4",
+    "storage_bucket": "mydl-80ae4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559378227547:android:a16fbd07eabb2f6ff1fa7e",
+        "android_client_info": {
+          "package_name": "com.mrkaif.mydl"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAo4k5bqnuNz8Z3gniBrN-Zu9Nj18zhgE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
