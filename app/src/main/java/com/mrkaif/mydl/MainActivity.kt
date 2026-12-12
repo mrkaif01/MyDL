@@ -138,6 +138,30 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun infoResult(): String = infoOut
 
+        @JavascriptInterface
+        fun shareApp() {
+            Thread {
+                try {
+                    val dir = File(cacheDir, "share")
+                    dir.mkdirs()
+                    val f = File(dir, "MyDL App.apk")
+                    File(applicationInfo.sourceDir).copyTo(f, overwrite = true)
+                    val u = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName + ".fileprovider", f)
+                    val i = Intent(Intent.ACTION_SEND)
+                    i.type = "application/vnd.android.package-archive"
+                    i.putExtra(Intent.EXTRA_STREAM, u)
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runOnUiThread {
+                        try { startActivity(Intent.createChooser(i, "Share MyDL App")) } catch (e: Exception) {}
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        android.widget.Toast.makeText(this@MainActivity, "Could not prepare the file", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }.start()
+        }
+
         @Volatile private var updOut: String = "{\"state\":\"idle\"}"
 
         @JavascriptInterface
