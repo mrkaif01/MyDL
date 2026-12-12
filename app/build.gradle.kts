@@ -12,7 +12,7 @@ android {
         applicationId = "com.mrkaif.mydl"
         minSdk = 29
         targetSdk = 33
-        versionCode = 1
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

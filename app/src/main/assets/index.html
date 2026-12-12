@@ -78,6 +78,10 @@ h1{font-size:28px;margin:6px 0 14px;line-height:1.2}
 </style></head><body>
 
 <div id="home" class="p s">
+  <div id="upd" class="card" style="display:none;border:1px solid #ff4d4d">
+    🆕 New version <b id="ut"></b> is available
+    <div class="btns"><button onclick="doUpd()">Update</button></div>
+  </div>
   <h1>Your videos,<br>your way</h1>
   <div class="search">
     <input id="u" placeholder="Paste a link or type a name">
@@ -360,6 +364,21 @@ function loadProf(){
 function saveName(){sv2('name',$('pname').value.trim());loadProf()}
 setMode(ld('mode','mp4'));
 setQ(ld('q','720'));
+let uTimer=null,uUrl='';
+function chkUpd(){
+  try{Android.checkUpdate()}catch(e){return}
+  let n=0;
+  uTimer=setInterval(function(){
+    n++;
+    let r;
+    try{r=JSON.parse(Android.updateResult())}catch(e){return}
+    if(r.state==='idle'&&n<15)return;
+    clearInterval(uTimer);
+    if(r.state==='new'){uUrl=r.url;$('ut').textContent=r.tag;$('upd').style.display='block'}
+  },1000);
+}
+function doUpd(){Android.openUrl(uUrl)}
+setTimeout(chkUpd,2500);
 setInterval(tick,1000);
 loadFiles();
 </script>

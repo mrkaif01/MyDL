@@ -138,6 +138,42 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun infoResult(): String = infoOut
 
+        @Volatile private var updOut: String = "{\"state\":\"idle\"}"
+
+        @JavascriptInterface
+        fun checkUpdate() {
+            Thread {
+                try {
+                    val c = java.net.URL("https://api.github.com/repos/mrkaif01/MyDL/releases/latest")
+                        .openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 8000
+                    c.readTimeout = 8000
+                    c.setRequestProperty("Accept", "application/vnd.github+json")
+                    val body = c.inputStream.bufferedReader().use { it.readText() }
+                    val j = JSONObject(body)
+                    val tag = j.optString("tag_name")
+                    val latest = tag.substringAfterLast('.').toLongOrNull() ?: 0L
+                    val cur = packageManager.getPackageInfo(packageName, 0).longVersionCode
+                    val link = "https://github.com/mrkaif01/MyDL/releases/latest/download/MyDL.apk"
+                    updOut = JSONObject()
+                        .put("state", if (latest > cur) "new" else "same")
+                        .put("tag", tag)
+                        .put("url", link).toString()
+                } catch (e: Exception) {
+                    updOut = "{\"state\":\"err\"}"
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun updateResult(): String = updOut
+
+        @JavascriptInterface
+        fun openUrl(u: String) {
+            if (!u.startsWith("https://github.com/mrkaif01/MyDL/")) return
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (e: Exception) {}
+        }
+
         private fun doInfo(iid: Long, u: String) {
             var waited = 0
             while (!ready && initError == null && waited < 240) { Thread.sleep(500); waited++ }
