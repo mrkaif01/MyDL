@@ -147,9 +147,12 @@ class MainActivity : AppCompatActivity() {
                     val f = File(dir, "MyDL App.apk")
                     File(applicationInfo.sourceDir).copyTo(f, overwrite = true)
                     val u = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName + ".fileprovider", f)
-                    val i = Intent(Intent.ACTION_SEND)
-                    i.type = "application/vnd.android.package-archive"
-                    i.putExtra(Intent.EXTRA_STREAM, u)
+                    val i = Intent(Intent.ACTION_SEND_MULTIPLE)
+                    i.type = "*/*"
+                    val vf = File(dir, "How to install MyDL.mp4")
+                    assets.open("install_guide.mp4").use { inp -> vf.outputStream().use { out -> inp.copyTo(out) } }
+                    val vu = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName + ".fileprovider", vf)
+                    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf<Uri>(u, vu))
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     runOnUiThread {
                         try { startActivity(Intent.createChooser(i, "Share MyDL App")) } catch (e: Exception) {}
