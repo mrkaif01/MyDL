@@ -281,6 +281,12 @@ class MainActivity : AppCompatActivity() {
         synchronized(jobs) { jobs[id]?.put(k, v) }
     }
 
+    private fun errLine(m: String?): String {
+        val ls = (m ?: "").lines()
+        val e = ls.lastOrNull { it.contains("ERROR:") } ?: ls.lastOrNull { it.isNotBlank() } ?: "failed"
+        return e.replace("ERROR: ", "").trim().take(110)
+    }
+
     private fun setStatus(id: String, s: String) {
         synchronized(jobs) {
             val j = jobs[id] ?: return
@@ -335,7 +341,7 @@ class MainActivity : AppCompatActivity() {
                 ?.forEach { save(it) }
             setStatus(id, "Done ✅")
         } catch (e: Exception) {
-            if (synchronized(jobs) { jobs[id]?.optBoolean("cancel") } == true) setStatus(id, "Cancelled") else setStatus(id, "Error ❌ ${e.message?.take(100)}")
+            if (synchronized(jobs) { jobs[id]?.optBoolean("cancel") } == true) setStatus(id, "Cancelled") else setStatus(id, "Error ❌ ${errLine(e.message)}")
         } finally {
             tmp.deleteRecursively()
         }
